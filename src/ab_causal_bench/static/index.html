@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AB Causal Bench — A/B Testing, CUPED &amp; Uplift Workbench</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #293548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1320px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    select, input, button {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent); color: #082f49; font-weight: 600; border: none; cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+
+    .banner {
+      border-radius: 12px; padding: 18px 22px; margin-bottom: 22px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      border: 1px solid var(--border);
+    }
+    .banner.SHIP { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.45); }
+    .banner.HOLD { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.45); }
+    .banner.BLOCK { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.5); }
+    .decision-pill {
+      display: inline-block; font-weight: 800; font-size: 0.95rem; padding: 5px 14px;
+      border-radius: 999px; letter-spacing: 0.05em; margin-right: 12px;
+    }
+    .pill-SHIP { background: var(--emerald); color: #022c22; }
+    .pill-HOLD { background: var(--amber); color: #451a03; }
+    .pill-BLOCK { background: var(--rose); color: #fff1f2; }
+    .srm-badge {
+      padding: 8px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface);
+    }
+    .srm-PASS { border-color: rgba(16,185,129,0.5); color: #34d399; }
+    .srm-FAIL_SRM { border-color: rgba(244,63,94,0.6); color: #fb7185; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; margin-bottom: 22px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    }
+    .card h2 { font-size: 1.05rem; font-weight: 650; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .card h3 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+    .kpi { font-size: 1.65rem; font-weight: 750; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .good { color: #34d399; }
+    .warn { color: #fbbf24; }
+    .bad { color: #fb7185; }
+    .blue { color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .tag-PASS { background: rgba(16,185,129,0.2); color: #34d399; }
+    .tag-FAIL { background: rgba(244,63,94,0.2); color: #fb7185; }
+
+    .chart-wrap { width: 100%; overflow-x: auto; margin-top: 6px; }
+    svg.chart { width: 100%; height: 280px; background: #0f172a; border-radius: 10px; border: 1px solid var(--border); }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); margin: 10px 0 6px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
+
+    .power-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .field input { width: 100%; }
+    .section-title { font-size: 1.2rem; font-weight: 700; margin: 26px 0 12px; color: #e2e8f0; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>AB Causal Bench</h1>
+        <p>A/B Testing, CUPED Variance Reduction, Sequential Peeking Audit &amp; Causal Uplift Workbench</p>
+      </div>
+      <div class="controls">
+        <label for="scenarioSelect" class="muted">Experiment Scenario:</label>
+        <select id="scenarioSelect">
+          <option value="pricing_onboarding">Pricing &amp; Onboarding Redesign (Healthy +3.2% Lift)</option>
+          <option value="srm_broken">Broken Randomization (SRM 52.5 / 47.5 Split)</option>
+          <option value="guardrail_regression">Checkout Flow (Guardrail Regression)</option>
+        </select>
+        <button id="refreshBtn" type="button">Refresh Readout</button>
+      </div>
+    </header>
+
+    <!-- Decision Banner -->
+    <div id="decisionBanner" class="banner HOLD">
+      <div>
+        <span id="decisionPill" class="decision-pill pill-HOLD">LOADING</span>
+        <strong id="expTitle">Loading experiment readout...</strong>
+        <p id="decisionRationale" class="muted" style="margin-top:6px;"></p>
+      </div>
+      <div id="srmBadge" class="srm-badge">SRM: Checking...</div>
+    </div>
+
+    <!-- CUPED Variance Reduction KPIs -->
+    <div class="grid-4" id="cupedKpis"></div>
+
+    <!-- Primary + Guardrails + DuckDB Segments -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>Standard vs CUPED Primary Metric &amp; Ratio Metrics</h2>
+        <table>
+          <thead>
+            <tr><th>Estimator / Metric</th><th>Lift</th><th>SE</th><th>p-value</th><th>MDE (80%)</th></tr>
+          </thead>
+          <tbody id="primaryTableBody"></tbody>
+        </table>
+        <div style="margin-top:16px;">
+          <h3>DuckDB Segment Heterogeneity Breakdown</h3>
+          <table>
+            <thead>
+              <tr><th>Segment</th><th>Control</th><th>Treatment</th><th>Abs Lift</th><th>Rel Lift</th></tr>
+            </thead>
+            <tbody id="segmentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Guardrail Metrics (BH-FDR &amp; Holm-Bonferroni)</h2>
+        <table>
+          <thead>
+            <tr><th>Guardrail</th><th>Control</th><th>Treatment</th><th>Diff</th><th>BH p-val</th><th>Status</th></tr>
+          </thead>
+          <tbody id="guardrailTableBody"></tbody>
+        </table>
+        <div style="margin-top:16px;">
+          <h3>SRM Randomization Integrity Diagnostics</h3>
+          <div id="srmDetails" class="muted"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Causal Uplift Section -->
+    <div class="section-title">Causal Uplift / CATE Benchmark (Held-Out Test Split)</div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Qini Uplift Curve <span class="muted" style="font-size:0.8rem;">Incremental Conversions vs Targeting Share</span></h2>
+        <div class="legend">
+          <span><i class="dot" style="background:#10b981;"></i>DR-Learner (AIPW)</span>
+          <span><i class="dot" style="background:#38bdf8;"></i>T-Learner</span>
+          <span><i class="dot" style="background:#f43f5e;"></i>Naive Outcome</span>
+          <span><i class="dot" style="background:#94a3b8;"></i>Random</span>
+          <span><i class="dot" style="background:#a78bfa;"></i>Oracle Ceiling</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="qiniSvg" class="chart" viewBox="0 0 600 280"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Model Leaderboard &amp; Sleeping-Dog Avoidance</h2>
+        <table>
+          <thead>
+            <tr><th>Model</th><th>Qini Coeff</th><th>AUUC</th><th>Top-30% Lift</th><th>Top-30% Profit</th><th>Dog Avoid</th></tr>
+          </thead>
+          <tbody id="upliftTableBody"></tbody>
+        </table>
+        <div style="margin-top:14px;">
+          <h3>Persona CATE Recovery (Persuadables vs Sleeping Dogs)</h3>
+          <table>
+            <thead>
+              <tr><th>Persona</th><th>True CATE</th><th>DR Pred</th><th>T-Learner</th><th>DR Top-30%</th><th>Naive Top-30%</th></tr>
+            </thead>
+            <tbody id="personaTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Peeking Audit & Interactive Power Calculator -->
+    <div class="section-title">Sequential Peeking Audit &amp; Interactive Power / MDE Planner</div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>500 Null A/A Runs: False-Positive Inflation Across 10 Looks</h2>
+        <div class="legend">
+          <span><i class="dot" style="background:#f43f5e;"></i>Naive Peeking</span>
+          <span><i class="dot" style="background:#10b981;"></i>O'Brien-Fleming</span>
+          <span><i class="dot" style="background:#38bdf8;"></i>Always-Valid mSPRT</span>
+          <span><i class="dot" style="background:#f59e0b;"></i>Bonferroni</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="peekingSvg" class="chart" viewBox="0 0 600 280"></svg>
+        </div>
+        <table style="margin-top:12px;">
+          <thead>
+            <tr><th>Strategy</th><th>Final Z-Crit</th><th>Empirical FP%</th><th>Inflation</th></tr>
+          </thead>
+          <tbody id="peekingTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Interactive Power &amp; MDE Calculator (Standard vs CUPED)</h2>
+        <div class="power-grid">
+          <div class="field"><label>Baseline Mean ($)</label><input id="pMean" type="number" step="1" value="62" /></div>
+          <div class="field"><label>Baseline Std ($)</label><input id="pStd" type="number" step="1" value="44" /></div>
+          <div class="field"><label>Target MDE (%)</label><input id="pMde" type="number" step="0.2" value="3.0" /></div>
+          <div class="field"><label>CUPED Corr (r)</label><input id="pR" type="number" step="0.02" min="0" max="0.95" value="0.76" /></div>
+          <div class="field"><label>Daily Users (Total)</label><input id="pDaily" type="number" step="100" value="2000" /></div>
+          <div class="field"><label>Fixed N / Arm</label><input id="pFixedN" type="number" step="500" value="6000" /></div>
+        </div>
+        <button id="calcPowerBtn" type="button" style="margin-bottom:14px;">Recalculate Sample Size &amp; MDE</button>
+        <div id="powerOutput" class="grid-4" style="grid-template-columns: repeat(2, 1fr);"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function fmtP(p) {
+      if (p < 0.0001) return p.toExponential(2);
+      return p.toFixed(4);
+    }
+
+    async function loadReadout() {
+      const scenario = document.getElementById("scenarioSelect").value;
+      const res = await fetch(`/api/readout?scenario=${encodeURIComponent(scenario)}`);
+      const data = await res.json();
+
+      const banner = document.getElementById("decisionBanner");
+      banner.className = `banner ${data.decision}`;
+      const pill = document.getElementById("decisionPill");
+      pill.className = `decision-pill pill-${data.decision}`;
+      pill.textContent = data.decision;
+      document.getElementById("expTitle").textContent = data.experiment_name;
+      document.getElementById("decisionRationale").textContent = data.decision_rationale;
+
+      const srm = data.srm;
+      const srmBadge = document.getElementById("srmBadge");
+      srmBadge.className = `srm-badge srm-${srm.status}`;
+      srmBadge.textContent = `SRM ${srm.status}: ${(srm.observed_treatment_share * 100).toFixed(2)}% Trt (p=${fmtP(srm.p_value)})`;
+
+      const c = data.primary_metric.cuped_pooled;
+      document.getElementById("cupedKpis").innerHTML = `
+        <div class="card">
+          <h3>CUPED Variance Reduction</h3>
+          <div class="kpi good">${c.empirical_var_reduction_pct.toFixed(1)}%</div>
+          <div class="kpi-sub">Pre/Post r = ${c.correlation_r.toFixed(3)} (&theta; = ${c.theta.toFixed(3)})</div>
+        </div>
+        <div class="card">
+          <h3>Effective Sample Multiplier</h3>
+          <div class="kpi blue">${c.effective_sample_size_multiplier.toFixed(2)}x</div>
+          <div class="kpi-sub">SE &amp; MDE reduced by ${c.se_reduction_pct.toFixed(1)}%</div>
+        </div>
+        <div class="card">
+          <h3>CUPED Revenue Lift</h3>
+          <div class="kpi ${c.adjusted.significant ? 'good' : 'warn'}">+${c.adjusted.rel_lift_pct.toFixed(2)}%</div>
+          <div class="kpi-sub">+$${c.adjusted.abs_lift.toFixed(2)}/user (p = ${fmtP(c.adjusted.p_value)})</div>
+        </div>
+        <div class="card">
+          <h3>Unadjusted Welch t-test</h3>
+          <div class="kpi">${c.unadjusted.rel_lift_pct >= 0 ? '+' : ''}${c.unadjusted.rel_lift_pct.toFixed(2)}%</div>
+          <div class="kpi-sub">SE $${c.unadjusted.se.toFixed(2)} vs CUPED $${c.adjusted.se.toFixed(2)} (p = ${fmtP(c.unadjusted.p_value)})</div>
+        </div>
+      `;
+
+      const ctr = data.ratio_metrics.ctr;
+      const rps = data.ratio_metrics.revenue_per_session;
+      const cf = data.primary_metric.cuped_cross_fit;
+      document.getElementById("primaryTableBody").innerHTML = `
+        <tr><td>Revenue (Welch Unadjusted)</td><td>+${c.unadjusted.rel_lift_pct.toFixed(2)}%</td><td>$${c.unadjusted.se.toFixed(3)}</td><td>${fmtP(c.unadjusted.p_value)}</td><td>${c.unadjusted.mde_80_rel_pct.toFixed(2)}%</td></tr>
+        <tr><td><strong>Revenue (CUPED Pooled)</strong></td><td class="good"><strong>+${c.adjusted.rel_lift_pct.toFixed(2)}%</strong></td><td>$${c.adjusted.se.toFixed(3)}</td><td><strong>${fmtP(c.adjusted.p_value)}</strong></td><td>${c.adjusted.mde_80_rel_pct.toFixed(2)}%</td></tr>
+        <tr><td>Revenue (CUPED 5-Fold Cross-Fit)</td><td>+${cf.adjusted.rel_lift_pct.toFixed(2)}%</td><td>$${cf.adjusted.se.toFixed(3)}</td><td>${fmtP(cf.adjusted.p_value)}</td><td>${cf.adjusted.mde_80_rel_pct.toFixed(2)}%</td></tr>
+        <tr><td>CTR (Delta-Method Ratio)</td><td>${ctr.rel_lift_pct >= 0 ? '+' : ''}${ctr.rel_lift_pct.toFixed(2)}%</td><td>${ctr.se_delta.toFixed(5)}</td><td>${fmtP(ctr.p_value)}</td><td>—</td></tr>
+        <tr><td>Rev/Session (Delta-Method Ratio)</td><td>${rps.rel_lift_pct >= 0 ? '+' : ''}${rps.rel_lift_pct.toFixed(2)}%</td><td>$${rps.se_delta.toFixed(3)}</td><td>${fmtP(rps.p_value)}</td><td>—</td></tr>
+      `;
+
+      document.getElementById("segmentTableBody").innerHTML = data.duckdb_analytics.segment_summary.map(s => `
+        <tr>
+          <td>${s.segment}</td>
+          <td>$${s.control_revenue.toFixed(2)}</td>
+          <td>$${s.treatment_revenue.toFixed(2)}</td>
+          <td class="${s.abs_lift >= 0 ? 'good' : 'bad'}">${s.abs_lift >= 0 ? '+' : ''}$${s.abs_lift.toFixed(2)}</td>
+          <td>${s.rel_lift_pct >= 0 ? '+' : ''}${s.rel_lift_pct.toFixed(2)}%</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("guardrailTableBody").innerHTML = data.guardrails.map(g => `
+        <tr>
+          <td>${g.label}</td>
+          <td>${g.control_mean.toFixed(4)}</td>
+          <td>${g.treatment_mean.toFixed(4)}</td>
+          <td>${g.abs_diff >= 0 ? '+' : ''}${g.abs_diff.toFixed(4)}</td>
+          <td>${fmtP(g.p_value_bh)}</td>
+          <td><span class="tag tag-${g.status}">${g.status}</span></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("srmDetails").innerHTML = `
+        Control: <strong>${srm.n_control.toLocaleString()}</strong> &nbsp;|&nbsp;
+        Treatment: <strong>${srm.n_treatment.toLocaleString()}</strong> &nbsp;|&nbsp;
+        Observed Split: <strong>${(srm.observed_treatment_share*100).toFixed(2)}%</strong> (expected ${(srm.expected_treatment_share*100).toFixed(1)}%) &nbsp;|&nbsp;
+        &chi;&sup2; = <strong>${srm.chi2_stat.toFixed(2)}</strong>, p = <strong>${fmtP(srm.p_value)}</strong>
+      `;
+    }
+
+    function drawLineChart(svgId, seriesList, xLabel, yLabel, refLineY = null) {
+      const svg = document.getElementById(svgId);
+      const W = 600, H = 280, pad = { l: 54, r: 18, t: 18, b: 36 };
+      const allX = seriesList.flatMap(s => s.pts.map(p => p.x));
+      const allY = seriesList.flatMap(s => s.pts.map(p => p.y));
+      if (refLineY !== null) allY.push(refLineY);
+      const minX = Math.min(...allX), maxX = Math.max(...allX);
+      const minY = Math.min(0, ...allY), maxY = Math.max(...allY) * 1.08;
+      const sx = x => pad.l + ((x - minX) / (maxX - minX || 1)) * (W - pad.l - pad.r);
+      const sy = y => H - pad.b - ((y - minY) / (maxY - minY || 1)) * (H - pad.t - pad.b);
+
+      let html = "";
+      for (let i = 0; i <= 4; i++) {
+        const yv = minY + (maxY - minY) * (i / 4);
+        const yy = sy(yv);
+        html += `<line x1="${pad.l}" y1="${yy}" x2="${W - pad.r}" y2="${yy}" stroke="#1e293b" stroke-width="1"/>`;
+        html += `<text x="${pad.l - 8}" y="${yy + 4}" text-anchor="end" fill="#94a3b8" font-size="10">${yv.toFixed(0)}</text>`;
+      }
+      if (refLineY !== null) {
+        const ry = sy(refLineY);
+        html += `<line x1="${pad.l}" y1="${ry}" x2="${W - pad.r}" y2="${ry}" stroke="#64748b" stroke-dasharray="5,4" stroke-width="1.3"/>`;
+        html += `<text x="${W - pad.r - 4}" y="${ry - 5}" text-anchor="end" fill="#cbd5e1" font-size="10">Nominal 5% alpha</text>`;
+      }
+      for (const s of seriesList) {
+        const d = s.pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
+        html += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.3}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""}/>`;
+      }
+      html += `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="11">${xLabel}</text>`;
+      html += `<text x="14" y="${H / 2}" transform="rotate(-90 14 ${H / 2})" text-anchor="middle" fill="#94a3b8" font-size="11">${yLabel}</text>`;
+      svg.innerHTML = html;
+    }
+
+    async function loadUplift() {
+      const res = await fetch("/api/uplift");
+      const data = await res.json();
+
+      const c = data.qini_curves;
+      const toPts = arr => arr.map(p => ({ x: p.fraction * 100, y: p.qini_incremental_conversions }));
+      drawLineChart("qiniSvg", [
+        { pts: toPts(c.oracle), color: "#a78bfa", width: 1.6, dash: "4,4" },
+        { pts: toPts(c.random), color: "#94a3b8", width: 1.5, dash: "3,3" },
+        { pts: toPts(c.naive_outcome), color: "#f43f5e", width: 2.3 },
+        { pts: toPts(c.t_learner), color: "#38bdf8", width: 2.3 },
+        { pts: toPts(c.dr_learner), color: "#10b981", width: 2.8 },
+      ], "Population Targeted (%)", "Cumulative Incremental Conversions");
+
+      document.getElementById("upliftTableBody").innerHTML = data.models.map(m => `
+        <tr>
+          <td><strong>${m.label}</strong></td>
+          <td class="${m.qini_coefficient > 0.3 ? 'good' : (m.qini_coefficient < 0 ? 'bad' : '')}">${m.qini_coefficient.toFixed(3)}</td>
+          <td>${m.auuc.toFixed(4)}</td>
+          <td class="${m.top30_incremental_lift_pp > 5 ? 'good' : (m.top30_incremental_lift_pp < 0 ? 'bad' : '')}">${m.top30_incremental_lift_pp >= 0 ? '+' : ''}${m.top30_incremental_lift_pp.toFixed(2)}pp</td>
+          <td class="${m.top30_incremental_net_profit_usd > 0 ? 'good' : 'bad'}">$${m.top30_incremental_net_profit_usd.toLocaleString()}</td>
+          <td>${m.sleeping_dog_avoidance_pct.toFixed(1)}%</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("personaTableBody").innerHTML = data.persona_breakdown.map(p => `
+        <tr>
+          <td><strong>${p.persona}</strong></td>
+          <td class="${p.true_cate_pp > 5 ? 'good' : (p.true_cate_pp < -5 ? 'bad' : '')}">${p.true_cate_pp >= 0 ? '+' : ''}${p.true_cate_pp.toFixed(1)}pp</td>
+          <td>${p.dr_learner_pred_cate_pp >= 0 ? '+' : ''}${p.dr_learner_pred_cate_pp.toFixed(1)}pp</td>
+          <td>${p.t_learner_pred_cate_pp >= 0 ? '+' : ''}${p.t_learner_pred_cate_pp.toFixed(1)}pp</td>
+          <td class="blue">${p.targeted_in_top30_dr_pct.toFixed(1)}%</td>
+          <td class="muted">${p.targeted_in_top30_naive_pct.toFixed(1)}%</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadPeeking() {
+      const res = await fetch("/api/peeking-audit");
+      const data = await res.json();
+      const cb = data.cumulative_fp_by_look;
+      const toPts = vals => cb.looks.map((lk, i) => ({ x: lk, y: vals[i] }));
+      drawLineChart("peekingSvg", [
+        { pts: toPts(cb.naive_peeking_pct), color: "#f43f5e", width: 2.8 },
+        { pts: toPts(cb.obrien_fleming_pct), color: "#10b981", width: 2.5 },
+        { pts: toPts(cb.always_valid_msprt_pct), color: "#38bdf8", width: 2.3 },
+        { pts: toPts(cb.bonferroni_pct), color: "#f59e0b", width: 2.0, dash: "4,3" },
+      ], "Interim Look Number (1 to 10)", "Cumulative False Positive Rate (%)", 5.0);
+
+      document.getElementById("peekingTableBody").innerHTML = data.strategies.map(s => `
+        <tr>
+          <td>${s.label}</td>
+          <td>${s.final_look_z_threshold.toFixed(3)}</td>
+          <td class="${s.controls_alpha ? 'good' : 'bad'}"><strong>${s.empirical_type1_error_pct.toFixed(2)}%</strong></td>
+          <td>${s.inflation_factor.toFixed(2)}x</td>
+        </tr>
+      `).join("");
+    }
+
+    async function calcPower() {
+      const payload = {
+        baseline_mean: parseFloat(document.getElementById("pMean").value),
+        baseline_std: parseFloat(document.getElementById("pStd").value),
+        mde_relative_pct: parseFloat(document.getElementById("pMde").value),
+        cuped_r: parseFloat(document.getElementById("pR").value),
+        daily_users_total: parseInt(document.getElementById("pDaily").value, 10),
+        fixed_n_per_arm: parseInt(document.getElementById("pFixedN").value, 10),
+      };
+      const res = await fetch("/api/power", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      const fm = data.fixed_sample_mde;
+      document.getElementById("powerOutput").innerHTML = `
+        <div class="card">
+          <h3>Standard Design</h3>
+          <div class="kpi">${data.standard.n_per_arm.toLocaleString()}</div>
+          <div class="kpi-sub">users/arm (${data.standard.estimated_days.toFixed(1)} days)</div>
+        </div>
+        <div class="card">
+          <h3>CUPED Design</h3>
+          <div class="kpi good">${data.cuped.n_per_arm.toLocaleString()}</div>
+          <div class="kpi-sub">users/arm (${data.cuped.estimated_days.toFixed(1)} days — saves ${data.cuped.days_saved.toFixed(1)}d)</div>
+        </div>
+        <div class="card">
+          <h3>Sample Size Saved</h3>
+          <div class="kpi blue">${data.cuped.sample_savings_pct.toFixed(1)}%</div>
+          <div class="kpi-sub">${data.cuped.effective_sample_size_multiplier.toFixed(2)}x ESS multiplier</div>
+        </div>
+        <div class="card">
+          <h3>Fixed-N Achievable MDE</h3>
+          <div class="kpi good">${fm.cuped_mde_rel_pct.toFixed(2)}%</div>
+          <div class="kpi-sub">vs ${fm.standard_mde_rel_pct.toFixed(2)}% standard (-${fm.mde_reduction_pct.toFixed(1)}% MDE)</div>
+        </div>
+      `;
+    }
+
+    document.getElementById("scenarioSelect").addEventListener("change", loadReadout);
+    document.getElementById("refreshBtn").addEventListener("click", loadReadout);
+    document.getElementById("calcPowerBtn").addEventListener("click", calcPower);
+
+    Promise.all([loadReadout(), loadUplift(), loadPeeking(), calcPower()]);
+  </script>
+</body>
+</html>
