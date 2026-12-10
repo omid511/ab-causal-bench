@@ -1,23 +1,25 @@
-# AB Causal Bench — A/B Testing, CUPED & Uplift Workbench
+# Experiment & Uplift Workbench
 
 [![CI](https://github.com/omid511/ab-causal-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/omid511/ab-causal-bench/actions/workflows/ci.yml)
 [![CD](https://github.com/omid511/ab-causal-bench/actions/workflows/cd.yml/badge.svg)](https://github.com/omid511/ab-causal-bench/actions/workflows/cd.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**AB Causal Bench** is an end-to-end experimentation and causal inference workbench built around the four failure modes that silently break product and growth decisions: high metric variance (solved via CUPED), randomization bugs & guardrails (SRM + Delta-Method ratios + BH-FDR/Holm), optional-stopping p-value peeking (O'Brien-Fleming & Always-Valid mSPRT), and heterogeneous treatment targeting (cross-fitted DR-Learner CATE uplift).
+Inspect randomized experiment readouts, test allocation and guardrail checks, and compare CUPED, sequential monitoring, and uplift methods on generated data. The workbench demonstrates decisions under known assumptions; it does not report observed campaign lift or profit.
 
 ---
 
 ## Demo
 
-> *Demo walkthrough video / GIF coming soon — automated SHIP/BLOCK decision banner, SRM health check, Standard vs CUPED variance reduction cards, SVG Qini uplift curves, sequential peeking audit chart, and interactive Power/MDE planner.*
+[![An experiment blocked after detecting an allocation mismatch](docs/demo.webp)](https://github.com/omid511/ab-causal-bench/releases/download/v0.1.0/demo.mp4)
+
+[Watch the demo (MP4)](https://github.com/omid511/ab-causal-bench/releases/download/v0.1.0/demo.mp4)
 
 ---
 
 ## Core Failure Modes Solved
 
-1. **Underpowered Experiments & High Metric Variance** — resolved with exact pooled and 5-fold cross-fitted **CUPED** variance reduction, cutting revenue variance by **58.06%** (**2.384x** effective sample size) and turning an unadjusted false-negative (`p = 0.1456`) into a high-confidence `SHIP` decision (`p = 7.78e-06`).
+1. **High Metric Variance** — pooled and cross-fitted CUPED reduce noise when a valid pre-experiment covariate is predictive. In the seeded revenue scenario, the adjusted estimate had 58.06% lower variance than the unadjusted estimate.
 2. **Silent Randomization Bugs (SRM) & Unclustered Ratio Metrics** — automated Pearson $\chi^2$ **Sample Ratio Mismatch** gating (`BLOCK` on 52.5/47.5 split, `p = 9.14e-06`), **Delta-Method** clustered ratio variance for CTR and revenue-per-session, and **Benjamini-Hochberg FDR / Holm-Bonferroni** guardrail protection.
 3. **Optional Stopping / P-Value Peeking** — empirical 500-run null A/A audit across 10 interim looks showing naive peeking inflates Type-I false positives from 5% to **19.20%** (**3.84x**), while exact **Lan-DeMets O'Brien-Fleming** $\alpha$-spending and **Always-Valid mSPRT** preserve error control.
 4. **Targeting "Sure Things" & Irritating "Sleeping Dogs"** — held-out **Causal Uplift / CATE** benchmark proving naive propensity/outcome targeting loses **-$5,026.34** in Top-30% net profit, whereas a cross-fitted **DR-Learner (AIPW + LightGBM)** achieves **0.9849 Qini Coefficient**, **+$40,867.76** Top-30% net profit, and **99.92% Sleeping-Dog Avoidance**.
@@ -42,13 +44,13 @@ flowchart LR
 
 ---
 
-## Verified Benchmark Results
+## Simulation results
 
-All metrics below are reproduced deterministically (`seed=42`) by `.venv/bin/python eval/run_eval.py` and copied verbatim from [`eval/results.json`](eval/results.json).
+Reproduce the following generated experiments with `.venv/bin/python eval/run_eval.py` (`seed=42`), or inspect [`eval/results.json`](eval/results.json). Uplift and net profit use simulated outcomes and assumed contact economics.
 
 ### 1. Pricing & Onboarding A/B Readout: Standard Welch vs CUPED (N = 12,000, 14 Days)
 
-Pre-experiment revenue shares a strong correlation ($r = 0.7617$, $\hat{\theta} = 0.9132$) with post-period revenue. Unadjusted Welch inference misses the true lift (`p = 0.1456`), while CUPED cleanly detects it and triggers an automated **`SHIP`** decision after SRM (`PASS`, `p = 0.1344`) and all three guardrails pass.
+Pre-experiment revenue shares a strong correlation ($r = 0.7617$, $\hat{\theta} = 0.9132$) with post-period revenue. In this scenario, the Welch estimate was not statistically significant (`p = 0.1456`); pooled CUPED was (`p = 7.78e-06`). The workbench emits `SHIP` only after SRM and the three guardrails also pass.
 
 | Estimator / Metric | Control Mean | Treatment Mean | Rel Lift | SE | p-value | 80% MDE (Rel) | Var Reduction | ESS Multiplier | Significant |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
@@ -169,14 +171,14 @@ Pull the published container image directly from GitHub Container Registry:
 
 ```bash
 docker pull ghcr.io/omid511/ab-causal-bench:latest
-docker run --rm -p 8000:8000 ghcr.io/omid511/ab-causal-bench:latest
+docker run --rm -p 127.0.0.1:8000:8000 ghcr.io/omid511/ab-causal-bench:latest
 ```
 
 Or build locally:
 
 ```bash
 docker build -t ab-causal-bench .
-docker run --rm -p 8000:8000 ab-causal-bench
+docker run --rm -p 127.0.0.1:8000:8000 ab-causal-bench
 ```
 
 ---
