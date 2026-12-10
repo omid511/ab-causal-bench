@@ -11,9 +11,9 @@ Inspect randomized experiment readouts, test allocation and guardrail checks, an
 
 ## Demo
 
-[![An experiment blocked after detecting an allocation mismatch](docs/demo.webp)](https://github.com/omid511/ab-causal-bench/releases/download/v0.1.0/demo.mp4)
+[![An experiment blocked after detecting an allocation mismatch](docs/demo.webp)](https://github.com/omid511/ab-causal-bench/releases/download/v0.1.1/demo.mp4)
 
-[Watch the demo (MP4)](https://github.com/omid511/ab-causal-bench/releases/download/v0.1.0/demo.mp4)
+[Watch the demo (MP4)](https://github.com/omid511/ab-causal-bench/releases/download/v0.1.1/demo.mp4)
 
 ---
 
